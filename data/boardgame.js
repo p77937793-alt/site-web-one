@@ -205,13 +205,10 @@ window.PAGE = {
             "href": "map.html?branch=L1"
           }
         }
-      ],
-      "button": {
-        "href": "play.html"
-      }
+      ]
     }
   ]
 };
 
 // 後台發佈時間（由後台自動寫入，請勿手動修改）
-(window.CMS_REV = window.CMS_REV || {}).boardgame = "2026-12-11T06:48:43.534Z";
+(window.CMS_REV = window.CMS_REV || {}).boardgame = "2026-12-11T06:50:28.817Z";
