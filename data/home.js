@@ -20,8 +20,7 @@ window.PAGE = {
     {
       "type": "hero",
       "eyebrow": "桃園大圳 × 千塘之鄉",
-      "title": "",
-      "logo": "images/logo.png", 
+      "title": "一千水田",
       "lead": "跟著一滴水，從大漢溪走進桃園台地的千塘之鄉。",
       "bg": "images/P3110446.jpg",
       "buttons": [
