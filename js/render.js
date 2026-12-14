@@ -114,7 +114,8 @@
       return '<section class="hero" data-zone="exhibit">' +
         '<div class="hero-copy">' +
           (b.eyebrow ? '<p class="hero-eyebrow">' + b.eyebrow + '</p>' : '') +
-          '<h1>' + b.title + '</h1>' +
+                    (b.logo ? '<h1 class="hero-logo"><img src="' + attr(b.logo) + '" alt="' + attr(plain(b.title)) + '"></h1>'
+                  : '<h1>' + b.title + '</h1>') +
           (b.lead ? '<p class="hero-lead">' + b.lead + '</p>' : '') +
           '<div class="hero-buttons">' + list(b.buttons, function (x, i) { return btn(x, i === 0 ? 'btn-primary' : 'btn-secondary'); }) + '</div>' +
         '</div>' +
