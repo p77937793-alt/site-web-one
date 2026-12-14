@@ -27,7 +27,7 @@ window.PAGE = {
       "buttons": [
         {
           "label": "線上了解我們的桌遊",
-          "href": "play.html"
+          "href": "cards.html"
         },
         {
           "label": "開始試玩互動小遊戲",
@@ -139,4 +139,4 @@ window.PAGE = {
 };
 
 // 後台發佈時間（由後台自動寫入，請勿手動修改）
-(window.CMS_REV = window.CMS_REV || {}).home = "2026-12-14T03:37:44.083Z";
+(window.CMS_REV = window.CMS_REV || {}).home = "2026-12-14T10:27:01.082Z";
