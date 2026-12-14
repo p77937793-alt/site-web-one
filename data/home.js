@@ -26,11 +26,11 @@ window.PAGE = {
       "bg": "images/P3110446.jpg",
       "buttons": [
         {
-          "label": "線上了解我們的桌遊",
+          "label": "了解我們的桌遊",
           "href": "cards.html"
         },
         {
-          "label": "開始試玩互動小遊戲",
+          "label": "試玩互動小遊戲",
           "href": "index1.html"
         }
       ],
@@ -50,7 +50,7 @@ window.PAGE = {
         },
         {
           "num": "231",
-          "label": "口線內貯水池"
+          "label": "口貯水池"
         }
       ]
     },
