@@ -41,15 +41,15 @@ window.PAGE = {
       "id": "facts",
       "items": [
         {
-          "num": "1916",
+          "num": "1916","label": "年",
           "label": "桃園大圳開工"
         },
         {
-          "num": "1924",
+          "num": "1924","label": "年",
           "label": "5 月 26 日通水"
         },
         {
-          "num": "231",
+          "num": "231","label": "口",
           "label": "口貯水池"
         }
       ]
