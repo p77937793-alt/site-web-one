@@ -112,6 +112,9 @@ body:not(.page-home):not(.page-story) main { padding-top: var(--nav-h); }
 .hero-copy { width: min(1100px, calc(100% - 2 * var(--grid-margin))); margin: 0 auto; }
 .hero-eyebrow { font-size: var(--fs-16); letter-spacing: .3em; color: var(--text-muted); margin-bottom: var(--space-3); }
 .hero h1 { font-size: var(--fs-display); line-height: 1; letter-spacing: .12em; margin-right: -.12em; }
+/* 大標題改用 Logo 圖片 */
+.hero h1.hero-logo { --logo-w: 520px; margin: 0 auto; letter-spacing: 0; line-height: 0; }
+.hero-logo img { display: block; width: min(var(--logo-w), 80vw); height: auto; margin: 0 auto; }
 .hero-lead { font-size: var(--fs-21); font-weight: var(--fw-light); color: var(--text-muted); max-width: 30em; margin: var(--space-4) auto 0; }
 .hero-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); margin-top: var(--space-6); }
 /* 首屏只有這一組進場：標題、副標、按鈕依序出現（不回彈） */
