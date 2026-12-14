@@ -54,6 +54,7 @@ export const BLOCKS = {
   hero: { icon: '🌊', label: '大標題區', make: () => ({ type: 'hero', title: '新標題', lead: '', buttons: [] }), fields: [
     { key: 'eyebrow', label: '標題上方的小字', maxLength: 40 },
     { key: 'title', label: '大標題', required: true, maxLength: 30 },
+    { key: 'logo', label: '大標題 Logo 圖片', type: 'image', help: '上傳後大標題改用圖片顯示；清空就恢復文字' },
     { key: 'lead', label: '副標語', type: 'textarea', rows: 2 },
     { key: 'bg', label: '背景照片', type: 'image' },
     { key: 'buttons', label: '按鈕', type: 'repeater', itemName: '按鈕', maxItems: 3, itemTitle: (x) => x.label || '（未命名）',
