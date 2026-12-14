@@ -50,7 +50,7 @@ window.PAGE = {
         },
         {
           "num": "231","label": "口",
-          "label": "口貯水池"
+          "label": "貯水池"
         }
       ]
     },
