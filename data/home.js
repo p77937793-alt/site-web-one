@@ -21,7 +21,7 @@ window.PAGE = {
       "type": "hero",
       "eyebrow": "桃園大圳 × 千塘之鄉",
       "title": "一水千田",
-      "logo": "images/logo.png",
+      "logo": "images/logo-hd.png",
       "lead": "跟著一滴水，從大漢溪走進桃園台地的千塘之鄉。",
       "bg": "images/P3110446.jpg",
       "buttons": [
@@ -41,15 +41,18 @@ window.PAGE = {
       "id": "facts",
       "items": [
         {
-          "num": "1916","label": "年",
+          "num": "1916",
+          "unit": "年",
           "label": "桃園大圳開工"
         },
         {
-          "num": "1924","label": "年",
+          "num": "1924",
+          "unit": "年",
           "label": "5 月 26 日通水"
         },
         {
-          "num": "231","label": "口",
+          "num": "231",
+          "unit": "口",
           "label": "貯水池"
         }
       ]

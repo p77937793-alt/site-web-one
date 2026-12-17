@@ -1,5 +1,5 @@
 {
- "createdAt": "2026-12-11T06:00:47.478Z",
+ "createdAt": "2026-12-11T07:04:39.206Z",
  "sources": {
   "data/site.js": {
    "hash": "5943ac7a85c899f1",
@@ -192,8 +192,8 @@
    }
   },
   "data/boardgame.js": {
-   "hash": "6133b3ca1800d24b",
-   "entries": 109,
+   "hash": "5a8766bcd13a3a13",
+   "entries": 107,
    "flat": {
     "id": "cards",
     "blocks[0].type": "intro",
@@ -301,9 +301,7 @@
     "blocks[8].cards[3].sub": "木材 1、石材 2｜3 分",
     "blocks[8].cards[3].back": "第一支線原有 14 口貯水池，9 口已廢除。1-1 號池「辨天池」後來填平，成為陽明運動公園一帶。",
     "blocks[8].cards[3].more.label": "延伸閱讀：互動地圖 →",
-    "blocks[8].cards[3].more.href": "map.html?branch=L1",
-    "blocks[8].button.label": "試玩卡牌示範（早期規則）",
-    "blocks[8].button.href": "play.html"
+    "blocks[8].cards[3].more.href": "map.html?branch=L1"
    }
   },
   "data/map.js": {

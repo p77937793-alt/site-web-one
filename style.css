@@ -140,6 +140,7 @@ body:not(.page-home):not(.page-story) main { padding-top: var(--nav-h); }
 .fact dt { font-family: var(--font-serif); font-size: var(--fs-72); font-weight: var(--fw-black); line-height: 1; color: var(--accent);
   font-variant-numeric: lining-nums tabular-nums; }
 .fact dd { margin: var(--space-2) 0 0; font-size: var(--fs-16); color: var(--text-muted); }
+.fact-unit { font-size: .38em; font-weight: 700; margin-left: .12em; letter-spacing: .02em; }   /* 數字後面的單位（年、口） */
 [data-zone="exhibit"].facts .facts-row { border-top: 0; text-align: center; }
 [data-zone="exhibit"] .fact + .fact { border-left: 0; }
 

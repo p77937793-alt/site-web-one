@@ -129,7 +129,9 @@
       return '<section class="facts" data-zone="' + infoZone + '"' + (b.id ? ' id="' + attr(b.id) + '"' : '') + '>' +
         '<div class="grid"><dl class="facts-row" data-reveal>' +
         list(b.items, function (f) {
-          return '<div class="fact"><dt data-count>' + f.num + '</dt><dd>' + f.label + '</dd></div>';
+          // unit：數字後面的小字單位（年、口…），可省略
+          return '<div class="fact"><dt><span data-count>' + f.num + '</span>' + (f.unit ? '<small class="fact-unit">' + f.unit + '</small>' : '') +
+            '</dt><dd>' + f.label + '</dd></div>';
         }) + '</dl></div></section>';
     },
 

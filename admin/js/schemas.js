@@ -41,6 +41,7 @@ const factItems = { key: 'items', label: '數字', type: 'repeater', itemName: '
   itemTitle: (x) => `${x.num || ''} ${plain(x.label)}`, newItem: { num: '0', label: '說明' },
   fields: [
     { key: 'num', label: '數字', required: true, maxLength: 12, help: '進場時會從 0 跑到這個數字' },
+    { key: 'unit', label: '單位（可空白）', maxLength: 6, placeholder: '年、口', help: '顯示在數字後面的小字' },
     { key: 'label', label: '說明', required: true, maxLength: 30 },
   ] };
 const timelineItems = { key: 'items', label: '時間點', type: 'repeater', itemName: '時間點', minItems: 1,
