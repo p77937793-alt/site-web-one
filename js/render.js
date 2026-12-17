@@ -183,7 +183,7 @@
     // 互動地圖：全幅深色容器
     map: function (b) {
       return '<section class="map-block" data-zone="stage"><div class="grid">' + head(b.title) + '</div>' +
-        '<div class="map-frame hud"><iframe src="' + attr(b.src) + '" title="桃園大圳互動灌溉地圖" loading="lazy"></iframe></div>' +
+        '<div class="map-frame hud"><iframe src="' + attr(b.src) + '" title="桃園大圳互動灌溉地圖" loading="lazy" allow="fullscreen" allowfullscreen></iframe></div>' +
         '<div class="grid map-foot">' +
           (b.text ? '<p>' + b.text + '</p>' : '') +
           '<a class="btn btn-primary" href="map.html"><span>' + (b.moreLabel || '在新頁面打開互動地圖') + '</span></a>' +

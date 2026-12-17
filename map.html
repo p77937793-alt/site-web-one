@@ -29,11 +29,23 @@
      底圖是歷史圖資，不調色；只換外框、控制鈕與資訊欄
      ============================================================ */
   * { box-sizing: border-box; }
+  /* 整頁不要被雙指放大（觸控螢幕在文字欄上捏一下，會把整個網頁放大、位置跑掉）；地圖本身的縮放由程式處理 */
+  html, body { touch-action: pan-x pan-y; }
   html, body { margin: 0; height: 100%; font-family: var(--font-sans); letter-spacing: var(--ls-body); color: var(--text); background: var(--surface); }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .app { display: flex; height: 100%; }
   .stage { position: relative; flex: 1; overflow: hidden; touch-action: none; cursor: grab; background: var(--pond-800); }
   .stage.dragging { cursor: grabbing; }
+  .stage.locked { touch-action: pan-y; cursor: default; }   /* 放在首頁、還沒點開始時：手指上下滑是捲網頁 */
+  /* 放在首頁時的「點一下開始操作」遮罩 */
+  .gate { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    background: rgba(15,38,39,.28); color: var(--concrete-50); cursor: pointer; border: 0; width: 100%; font: inherit; touch-action: pan-y; }
+  .gate[hidden] { display: none; }
+  .gate b { padding: 14px 26px; background: var(--brass); color: var(--pond-900); font-size: 18px; border-radius: var(--radius-control); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .gate small { padding: 4px 10px; background: rgba(15,38,39,.75); font-size: 13px; }
+  .gate:hover b { filter: brightness(1.1); }
+  .done { display: none; }
+  .embedded .done { display: block; }
   svg { width: 100%; height: 100%; display: block; user-select: none; }
 
   /* ---- 圖層樣式 ---- */
@@ -65,6 +77,13 @@
   .tools button { width: 44px; height: 44px; border: 0; border-radius: 0; background: var(--pond-900); color: var(--concrete-50);
     font: inherit; font-size: 18px; cursor: pointer; transition: background var(--dur-fast), color var(--dur-fast); }
   .tools button:hover { background: var(--brass); color: var(--pond-900); }
+  .tools button:active { background: var(--brass); color: var(--pond-900); }
+  /* 觸控螢幕（講桌電腦、平板）：按鈕放大，比較好按 */
+  @media (pointer: coarse) {
+    .tools button { width: 56px; height: 56px; font-size: 24px; }
+    .layers { left: 80px; }
+    .layers label { min-height: 52px; }
+  }
   /* 圖層開關：像遊戲地圖的篩選列 */
   .layers { position: absolute; left: 68px; top: 12px; z-index: 5; display: flex; flex-wrap: wrap; gap: 1px; max-width: calc(100% - 84px);
     background: rgba(238,237,234,.16); font-size: var(--fs-14); }
@@ -161,6 +180,7 @@
       <button id="zout" title="縮小">－</button>
       <button id="zfit" title="看全圖">⤢</button>
       <button id="zfull" title="全螢幕">⛶</button>
+      <button id="zdone" class="done" title="結束操作地圖，回到捲動網頁">✓</button>
     </div>
     <div class="layers">
       <label><input type="checkbox" data-layer="regions" checked> 支線灌區</label>
@@ -169,7 +189,8 @@
       <label><input type="checkbox" data-layer="pois" checked> 地點</label>
     </div>
     <a class="home" href="index.html" target="_top">← 返回首頁</a>
-    <div class="hint" id="hint">拖曳移動・滾輪或雙指縮放・點一塊灌區看詳細資料</div>
+    <div class="hint" id="hint">拖曳移動・滾輪、雙指或＋－縮放・點兩下放大・點灌區看資料</div>
+    <button class="gate" id="gate" hidden><b>點一下開始操作地圖</b><small>滑鼠：按住 Ctrl 再滾動滾輪也可以縮放</small></button>
   </div>
   <div class="divider" id="divider" title="拖曳調整文字欄寬度（點兩下恢復預設）"></div>
   <aside class="panel" id="panel"></aside>
@@ -229,8 +250,14 @@ function screenScale() {
   if (!r.width || !r.height) return null;
   return Math.max(vb.w / r.width, vb.h / r.height);   // 1 個螢幕像素 = 幾個地圖單位
 }
+/* 不讓地圖被拖到畫面外：畫面中心一定落在地圖範圍內 */
+function clampVB() {
+  vb.x = Math.min(FULL.w - vb.w / 2, Math.max(-vb.w / 2, vb.x));
+  vb.y = Math.min(FULL.h - vb.h / 2, Math.max(-vb.h / 2, vb.y));
+}
 function apply() {
-  if (![vb.x, vb.y, vb.w, vb.h].every(Number.isFinite)) vb = { ...FULL };   // 防呆：數字壞掉就回到全圖
+  if (![vb.x, vb.y, vb.w, vb.h].every(Number.isFinite) || vb.w <= 0 || vb.h <= 0) vb = { ...FULL };   // 防呆：數字壞掉就回到全圖
+  clampVB();
   svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
   const k = screenScale();
   if (k === null) return;                                      // 還看不到地圖時，先不調整標籤大小
@@ -244,24 +271,30 @@ function loadHiRes() {
   img.onload = () => { document.getElementById('base').setAttribute('href', img.src); document.getElementById('liftImg').setAttribute('href', img.src); };
   img.src = 'images/map-full.jpg';
 }
-function toMap(cx, cy) {   // 螢幕座標 → 地圖座標
-  const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy;
-  return pt.matrixTransform(svg.getScreenCTM().inverse());
+/* 螢幕座標 → 地圖座標（用地圖區塊的位置自己算，不受網頁縮放、iframe 影響） */
+function toMap(cx, cy) {
+  const r = stage.getBoundingClientRect(), k = screenScale();
+  // preserveAspectRatio="xMidYMid meet"：地圖置中，左右或上下會留白
+  const ox = (r.width - vb.w / k) / 2, oy = (r.height - vb.h / k) / 2;
+  return { x: vb.x + (cx - r.left - ox) * k, y: vb.y + (cy - r.top - oy) * k };
 }
+let anim = null;
+function stopAnim() { cancelAnimationFrame(anim); anim = null; }   // 使用者一動手，就停止自動飛行，避免地圖跳來跳去
 function zoomAt(cx, cy, f) {
+  stopAnim();
+  if (screenScale() === null) return;
   const p = toMap(cx, cy);
   const nw = Math.min(FULL.w * 1.2, Math.max(260, vb.w / f)); const s = nw / vb.w;
   vb = { x: p.x - (p.x - vb.x) * s, y: p.y - (p.y - vb.y) * s, w: nw, h: vb.h * s };
   apply();
 }
-let anim = null;
 function flyTo(t, ms = 600) {   // 平滑移動到目標範圍
-  cancelAnimationFrame(anim);
+  stopAnim();
   const from = { ...vb }, t0 = performance.now();
   const step = now => {
     const u = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - u, 3);
     for (const k of ['x','y','w','h']) vb[k] = from[k] + (t[k] - from[k]) * e;
-    apply(); if (u < 1) anim = requestAnimationFrame(step);
+    apply(); anim = u < 1 ? requestAnimationFrame(step) : null;
   };
   anim = requestAnimationFrame(step);
 }
@@ -274,33 +307,108 @@ function fitBox(b, pad = 0.15) {
   return { x: b[0] + w / 2 - W / 2, y: b[1] + h / 2 - Hh / 2, w: W, h: Hh };
 }
 
-const pointers = new Map(); let last = null, pinch0 = null, moved = false;
-stage.addEventListener('pointerdown', e => { pointers.set(e.pointerId, e); moved = false; last = { x: e.clientX, y: e.clientY }; if (pointers.size === 2) pinch0 = pinchInfo(); hideHint(); });
+/* ---- 放在首頁（iframe）時：要先點一下才開始操作，避免捲動網頁時地圖亂跑 ---- */
+const EMBED = window.self !== window.top;
+const gate = document.getElementById('gate');
+let active = !EMBED;
+function setActive(on) {
+  active = on;
+  stage.classList.toggle('locked', !on);
+  gate.hidden = on;
+  if (on) { hideHint(); stage.focus({ preventScroll: true }); }
+}
+if (EMBED) setActive(false);
+gate.addEventListener('click', () => setActive(true));
+document.getElementById('zdone').onclick = () => setActive(false);
+window.addEventListener('blur', () => { if (EMBED) setActive(false); });   // 點到首頁其他地方，就自動結束操作
+
+/* ---- 拖曳、雙指縮放 ---- */
+const pointers = new Map(); let last = null, pinch0 = null, moved = false, downAt = null;
+const slop = e => (e.pointerType === 'mouse' ? 4 : 12);   // 手指點下去難免會晃，觸控要移動超過 12 像素才算拖曳
+stage.addEventListener('pointerdown', e => {
+  if (!active || e.target.closest('.tools, .layers, .home')) return;
+  stopAnim();
+  pointers.set(e.pointerId, e);
+  if (pointers.size === 1) { moved = false; downAt = { x: e.clientX, y: e.clientY }; }
+  last = { x: e.clientX, y: e.clientY };
+  if (pointers.size === 2) { pinch0 = pinchInfo(); moved = true; }   // 兩指＝縮放，放開時不算點選
+  hideHint();
+});
 stage.addEventListener('pointermove', e => {
   if (!pointers.has(e.pointerId)) return;
   pointers.set(e.pointerId, e);
-  if (pointers.size === 2) {
-    const p = pinchInfo(); if (pinch0) { zoomAt(p.cx, p.cy, p.d / pinch0.d); pinch0 = p; moved = true; } return;
+  if (pointers.size >= 2) {
+    const p = pinchInfo();
+    if (pinch0 && pinch0.d > 0) {
+      zoomAt(p.cx, p.cy, p.d / pinch0.d);
+      const k = screenScale(); if (k !== null) { vb.x -= (p.cx - pinch0.cx) * k; vb.y -= (p.cy - pinch0.cy) * k; apply(); }   // 兩指一起移動＝平移
+    }
+    pinch0 = p; return;
   }
-  const dx = e.clientX - last.x, dy = e.clientY - last.y;
-  if (!moved && Math.abs(dx) + Math.abs(dy) > 3) { moved = true; stage.classList.add('dragging'); try { stage.setPointerCapture(e.pointerId); } catch (_) {} }
+  if (!moved && Math.abs(e.clientX - downAt.x) + Math.abs(e.clientY - downAt.y) > slop(e)) {
+    moved = true; stage.classList.add('dragging');
+    try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  }
   if (moved) {
     const k = screenScale(); if (k === null) return;
-    vb.x -= dx * k; vb.y -= dy * k; apply();
+    vb.x -= (e.clientX - last.x) * k; vb.y -= (e.clientY - last.y) * k; apply();
   }
   last = { x: e.clientX, y: e.clientY };
 });
-const up = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = null; stage.classList.remove('dragging'); if (pointers.size === 1) { const o = [...pointers.values()][0]; last = { x: o.clientX, y: o.clientY }; } };
-stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+const up = e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinch0 = null;
+  if (pointers.size === 0) stage.classList.remove('dragging');
+  if (pointers.size === 1) { const o = [...pointers.values()][0]; last = { x: o.clientX, y: o.clientY }; }   // 剩一指時從它現在的位置接著拖，不會跳
+};
+stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up); stage.addEventListener('lostpointercapture', up);
 function pinchInfo() { const [a, b] = [...pointers.values()]; return { cx: (a.clientX + b.clientX) / 2, cy: (a.clientY + b.clientY) / 2, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) }; }
-stage.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.2 : 1 / 1.2); hideHint(); }, { passive: false });
+
+/* ---- 滾輪：首頁裡要按住 Ctrl（或先點一下開始），不然照常捲動網頁 ---- */
+let wheelTip = null;
+stage.addEventListener('wheel', e => {
+  if (!active && !e.ctrlKey && !e.metaKey) {
+    const h = document.getElementById('hint');
+    h.textContent = '按住 Ctrl 再滾動可以縮放，或點一下地圖開始操作'; h.style.opacity = 1;
+    clearTimeout(wheelTip); wheelTip = setTimeout(hideHint, 1600);
+    return;                                   // 不攔截：網頁照常往下捲
+  }
+  e.preventDefault();
+  const f = Math.pow(1.0018, -(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY));   // 觸控板也能細緻縮放
+  zoomAt(e.clientX, e.clientY, Math.min(1.6, Math.max(1 / 1.6, f)));
+  hideHint();
+}, { passive: false });
+/* ---- 點兩下放大（單點觸控螢幕也能放大） ---- */
+stage.addEventListener('dblclick', e => {
+  if (!active || e.target.closest('.tools, .layers, .home, .gate')) return;
+  e.preventDefault(); zoomAt(e.clientX, e.clientY, 1.8);
+});
 svg.addEventListener('click', e => { if (!moved && e.target.id === 'base') showOverview(); });
+
+/* ---- 鍵盤：＋－縮放、方向鍵移動、0 看全圖 ---- */
+stage.tabIndex = 0;
+stage.addEventListener('keydown', e => {
+  if (!active) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActive(true); } return; }
+  const k = screenScale(); if (k === null) return;
+  const step = 80 * k, [cx, cy] = center();
+  const map = { '+': () => zoomAt(cx, cy, 1.5), '=': () => zoomAt(cx, cy, 1.5), '-': () => zoomAt(cx, cy, 1 / 1.5),
+    ArrowLeft: () => { vb.x -= step; apply(); }, ArrowRight: () => { vb.x += step; apply(); },
+    ArrowUp: () => { vb.y -= step; apply(); }, ArrowDown: () => { vb.y += step; apply(); },
+    '0': () => document.getElementById('zfit').onclick(), Escape: () => EMBED && setActive(false) };
+  if (map[e.key]) { e.preventDefault(); stopAnim(); map[e.key](); }
+});
 
 const center = () => { const r = stage.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 document.getElementById('zin').onclick = () => zoomAt(...center(), 1.5);
 document.getElementById('zout').onclick = () => zoomAt(...center(), 1 / 1.5);
 document.getElementById('zfit').onclick = () => { showOverview(); flyTo(fitBox([300, 100, 4500, 3450], 0.02)); };
-document.getElementById('zfull').onclick = () => { const d = document.documentElement; if (!document.fullscreenElement) d.requestFullscreen && d.requestFullscreen(); else document.exitFullscreen(); };
+document.getElementById('zfull').onclick = () => {
+  const d = document.documentElement;
+  if (document.fullscreenElement) { document.exitFullscreen(); return; }
+  if (document.fullscreenEnabled && d.requestFullscreen) { const r = d.requestFullscreen(); if (r && r.catch) r.catch(() => { if (EMBED) window.top.location.href = 'map.html'; }); }
+  else if (EMBED) window.top.location.href = 'map.html';    // 首頁裡不能全螢幕時，直接開地圖頁
+};
 document.querySelectorAll('[data-layer]').forEach(cb => cb.addEventListener('change', () => stage.classList.toggle('hide-' + cb.dataset.layer, !cb.checked)));
 stage.classList.add('hide-ponds');
 function hideHint() { document.getElementById('hint').style.opacity = 0; }
