@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1a24">
+<title>一水千田｜桃園大圳灌溉地圖（示範版）</title>
+<link rel="icon" href="images/favicon.png" type="image/png">
+<link rel="stylesheet" href="css/tokens.css">
+<!--
+  互動地圖 示範版（資訊儀表板風格）
+  - 資料和原本的地圖共用：形狀 data/map-geo.js、文字 data/map.js（要改文字改那裡）
+  - 這一頁只負責畫面與互動；原本的 map.html 沒有動
+-->
+<style>
+/* ★ 顏色、尺寸 */
+:root {
+  --bg: #0b1a24; --bg-2: #10232f; --bg-3: #163040; --line-d: rgba(255,255,255,.12);
+  --txt: #eef2f4; --txt-2: #a9b8c2; --hi: #ffd166;
+  --side-w: 340px;
+  /* 廢除比例的色階（由少到多） */
+  --c0: #3b9ae1; --c1: #4cc3b0; --c2: #e8c547; --c3: #f08c3a; --c4: #e5483b; --cnull: #7a8790;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; touch-action: pan-x pan-y; }
+body { font-family: var(--font-sans, "Noto Sans TC", "Microsoft JhengHei", sans-serif); background: var(--bg); color: var(--txt); font-size: 14px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+.app { display: grid; grid-template-columns: var(--side-w) 1fr; grid-template-rows: auto 1fr; height: 100%; }
+
+/* ---- 上方資訊列 ---- */
+.top { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 16px; background: var(--bg-2); border-bottom: 1px solid var(--line-d); }
+.top .home { display: flex; align-items: center; gap: 8px; color: var(--txt); text-decoration: none; font-weight: 900; letter-spacing: .1em; font-size: 16px; }
+.top .home img { width: 22px; }
+.top h1 { margin: 0; font-size: 17px; font-weight: 700; }
+.top h1 small { font-size: 12px; font-weight: 400; color: var(--txt-2); margin-left: 6px; }
+.kpis { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.kpi { display: flex; align-items: baseline; gap: 6px; padding: 5px 12px; background: var(--bg-3); border-radius: 6px; }
+.kpi b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.kpi span { font-size: 12px; color: var(--txt-2); }
+.kpi.red b { color: var(--c4); }
+
+/* ---- 左側列表（像地震列表） ---- */
+.side { background: var(--bg-2); border-right: 1px solid var(--line-d); display: flex; flex-direction: column; min-height: 0; }
+.tabs { display: flex; border-bottom: 1px solid var(--line-d); }
+.tabs button { flex: 1; padding: 12px 0; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--txt-2); font-weight: 700; }
+.tabs button.on { color: var(--txt); border-color: var(--hi); }
+.sortbar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; font-size: 12px; color: var(--txt-2); border-bottom: 1px solid var(--line-d); }
+.sortbar button { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-d); background: none; color: var(--txt-2); font-size: 12px; }
+.sortbar button.on { background: var(--txt); color: var(--bg); border-color: var(--txt); }
+.list { flex: 1; overflow-y: auto; }
+.row { display: grid; grid-template-columns: 46px 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 10px 12px; text-align: left;
+  background: none; border: 0; border-bottom: 1px solid var(--line-d); transition: background .15s; }
+.row:hover { background: var(--bg-3); }
+.row.on { background: var(--bg-3); box-shadow: inset 4px 0 0 var(--hi); }
+.badge { width: 46px; height: 40px; border-radius: 6px; display: grid; place-items: center; font-weight: 900; font-size: 15px; color: #0b1a24; }
+.row .nm { font-weight: 700; font-size: 15px; }
+.row .sub { font-size: 12px; color: var(--txt-2); margin-top: 2px; }
+.mini { height: 5px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 6px; }
+.mini i { display: block; height: 100%; }
+.row .pct { font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; text-align: right; }
+.row .pct small { display: block; font-size: 11px; font-weight: 400; color: var(--txt-2); }
+.foot { padding: 10px 12px; font-size: 11px; color: var(--txt-2); line-height: 1.6; border-top: 1px solid var(--line-d); }
+
+/* ---- 地圖 ---- */
+.stage { position: relative; overflow: hidden; touch-action: none; background: #08131a; cursor: grab; min-height: 0; }
+.stage.dragging { cursor: grabbing; }
+svg { width: 100%; height: 100%; display: block; user-select: none; }
+#base, #baseHi { filter: brightness(.62) saturate(.55) contrast(1.05); }    /* 底圖調暗，讓資料色塊突出 */
+.rg { stroke: rgba(255,255,255,.55); stroke-width: 2; vector-effect: non-scaling-stroke; fill-opacity: .5; cursor: pointer; transition: fill-opacity .2s, opacity .3s; }
+.rg:hover { fill-opacity: .72; }
+.rg.other { fill: url(#hatch); fill-opacity: 1; }
+.has-sel .rg { opacity: .35; }
+.has-sel .rg.on { opacity: 1; fill-opacity: .7; stroke: #fff; stroke-width: 4; }
+.hide-regions #regions { display: none; }
+.flow { fill: none; stroke: #8fd3ff; stroke-linecap: round; stroke-dasharray: 24 36; vector-effect: non-scaling-stroke; stroke-width: 3; animation: flow 1.6s linear infinite; pointer-events: none; }
+@keyframes flow { to { stroke-dashoffset: -60; } }
+.hide-flow #flows { display: none; }
+.pond { fill: #8fd3ff; stroke: #08131a; stroke-width: 1; vector-effect: non-scaling-stroke; }
+#ponds { display: none; } .show-ponds #ponds { display: inline; }
+.poi { cursor: pointer; }
+.poi .ring { fill: #0b1a24; stroke: var(--hi); stroke-width: 3; }
+.poi text { fill: var(--hi); font-size: 15px; font-weight: 900; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.poi.on .ring { fill: var(--hi); } .poi.on text { fill: #0b1a24; }
+.hide-pois #pois { display: none; }
+/* 選到時的擴散圈（像地震震央） */
+.pulse { fill: none; stroke: var(--hi); stroke-width: 3; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: pulse 1.8s ease-out infinite; }
+.pulse.p2 { animation-delay: .6s; } .pulse.p3 { animation-delay: 1.2s; }
+@keyframes pulse { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+
+/* 工具列、圖層、圖例 */
+.tools { position: absolute; left: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
+.tools button { width: 44px; height: 44px; border: 1px solid var(--line-d); border-radius: 8px; background: rgba(11,26,36,.9); font-size: 20px; }
+.tools button:hover, .tools button:active { background: var(--bg-3); }
+.panelbox { position: absolute; z-index: 5; background: rgba(11,26,36,.9); border: 1px solid var(--line-d); border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(6px); }
+.layers { right: 12px; top: 12px; min-width: 170px; }
+.panelbox h4 { margin: 0 0 6px; font-size: 12px; color: var(--txt-2); font-weight: 700; letter-spacing: .08em; }
+.layers label { display: flex; align-items: center; gap: 8px; padding: 6px 0; cursor: pointer; }
+.layers input { width: 18px; height: 18px; accent-color: var(--hi); }
+.seg { display: flex; gap: 4px; margin-top: 6px; }
+.seg button { flex: 1; padding: 6px 4px; border: 1px solid var(--line-d); border-radius: 6px; background: none; font-size: 12px; color: var(--txt-2); }
+.seg button.on { background: var(--txt); color: var(--bg); }
+.legend { right: 12px; bottom: 12px; width: 240px; }
+.scale { display: flex; height: 12px; border-radius: 3px; overflow: hidden; }
+.scale i { flex: 1; }
+.ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--txt-2); margin-top: 4px; }
+.legend .nul { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--txt-2); margin-top: 6px; }
+.legend .nul i { width: 14px; height: 10px; background: repeating-linear-gradient(45deg, var(--cnull) 0 2px, transparent 2px 5px); border: 1px solid var(--cnull); }
+
+/* 資訊小卡（點到時跳出） */
+.card { position: absolute; left: 70px; bottom: 12px; z-index: 6; width: min(360px, calc(100% - 84px)); max-height: calc(100% - 24px); overflow-y: auto;
+  background: rgba(11,26,36,.95); border: 1px solid var(--line-d); border-radius: 12px; padding: 14px 16px; box-shadow: 0 16px 40px rgba(0,0,0,.45);
+  animation: up .3s ease-out; }
+.card[hidden] { display: none; }
+@keyframes up { from { opacity: 0; transform: translateY(12px); } }
+.card .x { position: absolute; right: 8px; top: 8px; width: 36px; height: 36px; border: 0; background: none; font-size: 20px; color: var(--txt-2); }
+.card h2 { margin: 0 40px 4px 0; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+.card h2 .id { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: var(--bg-3); color: var(--txt-2); }
+.card p { margin: 8px 0; line-height: 1.7; color: var(--txt); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; }
+.stat { background: var(--bg-3); border-radius: 8px; padding: 8px 4px; text-align: center; }
+.stat b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 11px; color: var(--txt-2); }
+.bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.1); }
+.card ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.7; color: var(--txt-2); font-size: 13px; }
+.tag { font-size: 11px; padding: 1px 8px; border-radius: 4px; background: var(--hi); color: #0b1a24; font-weight: 700; }
+.tip { position: absolute; z-index: 7; pointer-events: none; padding: 6px 10px; border-radius: 6px; background: rgba(11,26,36,.95); border: 1px solid var(--line-d); font-size: 13px; white-space: nowrap; }
+.tip[hidden] { display: none; }
+
+@media (pointer: coarse) { .tools button { width: 54px; height: 54px; } .layers label { padding: 9px 0; } }
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr 40%; }
+  .side { grid-row: 3; border-right: 0; border-top: 1px solid var(--line-d); }
+  .stage { grid-row: 2; }
+  .top { gap: 8px; padding: 8px 12px; }
+  .top h1 small { display: none; }
+  .kpis { width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .kpi { flex: none; padding: 4px 10px; }
+  .kpi b { font-size: 16px; }
+  #zlay { display: block !important; }
+  .layers { display: none; top: 12px; right: 12px; }
+  .layers.open { display: block; }
+  .legend { width: 160px; padding: 8px 10px; }
+  .card { left: 12px; width: calc(100% - 24px); bottom: 12px; max-height: 52%; }
+  .foot { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="home" href="index.html"><img src="images/favicon.png" alt="">一水千田</a>
+    <h1>桃園大圳灌溉地圖<small>埤塘保存狀況・示範版</small></h1>
+    <div class="kpis" id="kpis"></div>
+  </header>
+
+  <aside class="side">
+    <div class="tabs" role="tablist">
+      <button class="on" data-tab="branch" role="tab">支線（<span id="nB"></span>）</button>
+      <button data-tab="poi" role="tab">地點（<span id="nP"></span>）</button>
+    </div>
+    <div class="sortbar" id="sortbar">排序
+      <button class="on" data-sort="order">支線順序</button>
+      <button data-sort="ratio">廢除比例</button>
+      <button data-sort="orig">埤塘數</button>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="foot">埤塘數：農田水利署〈桃園管理處灌區埤塘發展史〉（資料年份待核）。灌區範圍為程式依圖上圳路推估，非官方界線。</div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <svg id="map" viewBox="0 0 4796 3471" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <pattern id="hatch" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="24" height="24" fill="rgba(122,135,144,.18)"/><line x1="0" y1="0" x2="0" y2="24" stroke="#7a8790" stroke-width="6"/>
+        </pattern>
+      </defs>
+      <image id="base" href="images/ex-hero.jpg" x="0" y="0" width="4796" height="3471"/>
+      <g id="regions"></g>
+      <g id="flows"></g>
+      <g id="ponds"></g>
+      <g id="pulses"></g>
+      <g id="pois"></g>
+    </svg>
+    <div class="tools">
+      <button id="zin" title="放大" aria-label="放大">＋</button>
+      <button id="zout" title="縮小" aria-label="縮小">－</button>
+      <button id="zfit" title="看全圖" aria-label="看全圖">⤢</button>
+      <button id="zlay" title="圖層" aria-label="圖層" style="display:none;font-size:15px">層</button>
+    </div>
+    <div class="panelbox layers">
+      <h4>圖層</h4>
+      <label><input type="checkbox" data-layer="regions" checked> 灌區上色</label>
+      <label><input type="checkbox" data-layer="flow" checked> 幹線水流</label>
+      <label><input type="checkbox" data-layer="ponds"> 埤塘位置</label>
+      <label><input type="checkbox" data-layer="pois" checked> 地點</label>
+      <h4 style="margin-top:8px">上色方式</h4>
+      <div class="seg"><button class="on" data-color="ratio">廢除比例</button><button data-color="branch">支線</button></div>
+    </div>
+    <div class="panelbox legend" id="legend"></div>
+    <div class="card" id="card" hidden></div>
+    <div class="tip" id="tip" hidden></div>
+  </main>
+</div>
+
+<script src="data/map-geo.js"></script>
+<script src="data/map.js"></script>
+<script>
+"use strict";
+/* =========================================================
+   1. 資料整理
+   ========================================================= */
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const svg = $('map'), stage = $('stage');
+const MAIN = ['L1','L2','L3','L4','L5','L6','L7','L8-1','L8','L9','L10','L11','L12-1'];
+const COLORS = { 'L1':'#e76f51','L2':'#2a9d8f','L3':'#e9c46a','L4':'#f4a261','L5':'#8ab17d','L6':'#6d597a','L7':'#457b9d','L8-1':'#e5989b','L8':'#b56576','L9':'#52b788','L10':'#9c6644','L11':'#4361ee','L12-1':'#ff9f1c','GF':'#7a8790','DX':'#7a8790' };
+// ★ 色階：廢除比例的分級（0、10%、30%、50% 以上）
+const BINS = [ { max: 0, c: 'var(--c0)', label: '0%' }, { max: .10, c: 'var(--c1)' }, { max: .30, c: 'var(--c2)' }, { max: .50, c: 'var(--c3)' }, { max: 1.01, c: 'var(--c4)' } ];
+const ratio = id => { const b = BRANCH[id]; return b && !b.other && b.orig ? b.removed / b.orig : null; };
+const binColor = r => r === null ? 'var(--cnull)' : (BINS.find(x => r <= x.max) || BINS[BINS.length - 1]).c;
+const pct = r => r === null ? '—' : Math.round(r * 100) + '%';
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+
+/* 上方總數（12 支一分線之外，第十二支線另有 16 口全部保留，沿用原地圖算法） */
+const TOTAL = MAIN.reduce((s, k) => s + BRANCH[k].orig, 0) + 16;
+const REMOVED = MAIN.reduce((s, k) => s + BRANCH[k].removed, 0);
+$('kpis').innerHTML =
+  `<div class="kpi"><b>${TOTAL}</b><span>完工時線內貯水池</span></div>` +
+  `<div class="kpi"><b>${TOTAL - REMOVED}</b><span>現存</span></div>` +
+  `<div class="kpi red"><b>${REMOVED}</b><span>已廢除（${pct(REMOVED / TOTAL)}）</span></div>`;
+
+/* =========================================================
+   2. 畫地圖圖層
+   ========================================================= */
+let colorMode = 'ratio';
+const regionEls = {};
+for (const id in MAP.regions) {
+  if (!MAP.regions[id] || !BRANCH[id]) continue;
+  const p = el('path', { d: MAP.regions[id], class: 'rg' + (BRANCH[id].other ? ' other' : ''), 'data-id': id }, $('regions'));
+  p.addEventListener('click', () => { if (!moved) selectBranch(id); });
+  p.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !dragging()) showTip(e, `${BRANCH[id].name}　廢除 ${pct(ratio(id))}`); });
+  p.addEventListener('pointerleave', hideTip);
+  regionEls[id] = p;
+}
+function paint() {
+  for (const id in regionEls) if (!BRANCH[id].other) regionEls[id].style.fill = colorMode === 'ratio' ? binColor(ratio(id)) : COLORS[id];
+  $('legend').innerHTML = colorMode === 'ratio'
+    ? `<h4>埤塘廢除比例</h4><div class="scale">${BINS.map(b => `<i style="background:${b.c}"></i>`).join('')}</div>
+       <div class="ticks"><span>0%</span><span>10%</span><span>30%</span><span>50%</span><span>100%</span></div>
+       <div class="nul"><i></i>其他圳路（不在統計內）</div>`
+    : `<h4>支線</h4><div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--txt-2)">${MAIN.map(k => `<span><i style="display:inline-block;width:10px;height:10px;background:${COLORS[k]};margin-right:4px"></i>${k}</span>`).join('')}</div>`;
+}
+for (const k of ['t1','t2','t3']) el('path', { d: MAP.trunk[k], class: 'flow' }, $('flows'));
+MAP.ponds.forEach(([x, y, r]) => el('circle', { cx: x, cy: y, r: Math.max(r, 8), class: 'pond' }, $('ponds')));
+POI.forEach(p => {
+  const g = el('g', { class: 'poi', 'data-x': p.x, 'data-y': p.y }, $('pois'));
+  el('circle', { r: 15, class: 'ring' }, g); el('text', {}, g).textContent = p.id;
+  g.addEventListener('click', e => { e.stopPropagation(); if (!moved) selectPoi(p); });
+  g.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') showTip(e, p.name); });
+  g.addEventListener('pointerleave', hideTip);
+  p.g = g;
+});
+
+/* =========================================================
+   3. 拖曳與縮放（和修正後的 map.html 相同的做法）
+   ========================================================= */
+const FULL = { x: 0, y: 0, w: 4796, h: 3471 };
+let vb = { ...FULL }, hiRes = false, anim = null;
+function scaleK() { const r = stage.getBoundingClientRect(); return r.width && r.height ? Math.max(vb.w / r.width, vb.h / r.height) : null; }
+function apply() {
+  if (![vb.x, vb.y, vb.w, vb.h].every(Number.isFinite) || vb.w <= 0) vb = { ...FULL };
+  vb.x = Math.min(FULL.w - vb.w / 2, Math.max(-vb.w / 2, vb.x));
+  vb.y = Math.min(FULL.h - vb.h / 2, Math.max(-vb.h / 2, vb.y));
+  svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  const k = scaleK(); if (k === null) return;
+  document.querySelectorAll('.poi').forEach(g => g.setAttribute('transform', `translate(${g.dataset.x},${g.dataset.y}) scale(${k})`));
+  if (!hiRes && vb.w < 2600) { hiRes = true; const img = new Image(); img.onload = () => $('base').setAttribute('href', img.src); img.src = 'images/map-full.jpg'; }
+}
+function toMap(cx, cy) { const r = stage.getBoundingClientRect(), k = scaleK(); return { x: vb.x + (cx - r.left - (r.width - vb.w / k) / 2) * k, y: vb.y + (cy - r.top - (r.height - vb.h / k) / 2) * k }; }
+function stopAnim() { cancelAnimationFrame(anim); anim = null; }
+function zoomAt(cx, cy, f) {
+  stopAnim(); if (scaleK() === null) return;
+  const p = toMap(cx, cy), nw = Math.min(FULL.w * 1.2, Math.max(260, vb.w / f)), s = nw / vb.w;
+  vb = { x: p.x - (p.x - vb.x) * s, y: p.y - (p.y - vb.y) * s, w: nw, h: vb.h * s }; apply();
+}
+function flyTo(t, ms = 700) {
+  stopAnim(); const from = { ...vb }, t0 = performance.now();
+  const step = now => { const u = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - u, 3);
+    for (const k of ['x','y','w','h']) vb[k] = from[k] + (t[k] - from[k]) * e; apply(); anim = u < 1 ? requestAnimationFrame(step) : null; };
+  anim = requestAnimationFrame(step);
+}
+function fitBox(b, pad = .15) {
+  const r = stage.getBoundingClientRect(), ar = r.width && r.height ? r.width / r.height : FULL.w / FULL.h;
+  const w = b[2] - b[0], h = b[3] - b[1]; let W = w * (1 + pad * 2), H = h * (1 + pad * 2);
+  if (W / H < ar) W = H * ar; else H = W / ar;
+  return { x: b[0] + w / 2 - W / 2, y: b[1] + h / 2 - H / 2, w: W, h: H };
+}
+const FIT_ALL = [300, 100, 4500, 3450];
+const pointers = new Map(); let last = null, pinch0 = null, moved = false, downAt = null;
+const dragging = () => stage.classList.contains('dragging');
+stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('.tools, .panelbox, .card')) return;
+  stopAnim(); pointers.set(e.pointerId, e);
+  if (pointers.size === 1) { moved = false; downAt = { x: e.clientX, y: e.clientY }; }
+  last = { x: e.clientX, y: e.clientY };
+  if (pointers.size === 2) { pinch0 = pinch(); moved = true; }
+});
+stage.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, e);
+  if (pointers.size >= 2) {
+    const p = pinch();
+    if (pinch0 && pinch0.d > 0) { zoomAt(p.cx, p.cy, p.d / pinch0.d); const k = scaleK(); vb.x -= (p.cx - pinch0.cx) * k; vb.y -= (p.cy - pinch0.cy) * k; apply(); }
+    pinch0 = p; return;
+  }
+  if (!moved && Math.abs(e.clientX - downAt.x) + Math.abs(e.clientY - downAt.y) > (e.pointerType === 'mouse' ? 4 : 12)) {
+    moved = true; stage.classList.add('dragging'); hideTip(); try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  if (moved) { const k = scaleK(); vb.x -= (e.clientX - last.x) * k; vb.y -= (e.clientY - last.y) * k; apply(); }
+  last = { x: e.clientX, y: e.clientY };
+});
+const up = e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = null;
+  if (!pointers.size) stage.classList.remove('dragging');
+  if (pointers.size === 1) { const o = [...pointers.values()][0]; last = { x: o.clientX, y: o.clientY }; }
+};
+['pointerup','pointercancel','lostpointercapture'].forEach(t => stage.addEventListener(t, up));
+function pinch() { const [a, b] = [...pointers.values()]; return { cx: (a.clientX + b.clientX) / 2, cy: (a.clientY + b.clientY) / 2, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) }; }
+stage.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.min(1.6, Math.max(1 / 1.6, Math.pow(1.0018, -(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY))))); }, { passive: false });
+stage.addEventListener('dblclick', e => { if (!e.target.closest('.tools, .panelbox, .card')) zoomAt(e.clientX, e.clientY, 1.8); });
+svg.addEventListener('click', e => { if (!moved && e.target.id === 'base') clearSel(); });
+const mid = () => { const r = stage.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+$('zin').onclick = () => zoomAt(...mid(), 1.5);
+$('zout').onclick = () => zoomAt(...mid(), 1 / 1.5);
+$('zfit').onclick = () => { clearSel(); flyTo(fitBox(FIT_ALL, .02)); };
+$('zlay').onclick = () => document.querySelector('.layers').classList.toggle('open');   // 手機：圖層面板收合
+window.addEventListener('resize', apply);
+
+/* =========================================================
+   4. 選取：地圖飛過去、擴散圈、資訊小卡
+   ========================================================= */
+let sel = null;
+function pulseAt(x, y, r) {
+  const g = $('pulses'); g.innerHTML = '';
+  ['', 'p2', 'p3'].forEach(c => el('circle', { cx: x, cy: y, r, class: 'pulse ' + c }, g));
+}
+function clearSel() {
+  sel = null; svg.classList.remove('has-sel'); $('pulses').innerHTML = ''; $('card').hidden = true;
+  document.querySelectorAll('.rg.on, .poi.on, .row.on').forEach(x => x.classList.remove('on'));
+}
+function markRow(key) { document.querySelectorAll('.row').forEach(r => r.classList.toggle('on', r.dataset.key === key)); const r = document.querySelector(`.row[data-key="${key}"]`); if (r) r.scrollIntoView({ block: 'nearest' }); }
+function selectBranch(id) {
+  clearSel(); sel = id; const b = BRANCH[id], bb = MAP.bbox[id];
+  svg.classList.add('has-sel'); regionEls[id] && regionEls[id].classList.add('on');
+  if (bb) { flyTo(fitBox(bb, .25)); pulseAt((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2, Math.max(bb[2] - bb[0], bb[3] - bb[1]) * .45); }
+  markRow('b:' + id);
+  const r = ratio(id);
+  $('card').innerHTML = `<button class="x" aria-label="關閉" onclick="clearSel()">×</button>
+    <h2>${esc(b.name)}<span class="id">${id}</span></h2>
+    ${b.other ? `<p>${esc(b.text)}</p><p style="color:var(--txt-2)">不在桃園大圳 231 口埤塘的統計內。</p>` : `
+    <div class="stats"><div class="stat"><b>${b.orig}</b><span>原有埤塘</span></div><div class="stat"><b>${b.orig - b.removed}</b><span>現存</span></div>
+      <div class="stat"><b style="color:${binColor(r)}">${b.removed}</b><span>已廢除</span></div></div>
+    <div class="bar"><i style="width:${100 - r * 100}%;background:var(--c0)"></i><i style="width:${r * 100}%;background:var(--c4)"></i></div>
+    ${b.text ? `<p>${esc(b.text)}</p>` : ''}
+    ${b.uses.length ? `<b style="font-size:13px">廢除後變成</b><ul>${b.uses.map(u => `<li>${esc(u)}</li>`).join('')}</ul>` : '<p style="color:var(--txt-2)">這條支線的埤塘都還保留著。</p>'}`}`;
+  $('card').hidden = false;
+}
+function selectPoi(p) {
+  clearSel(); sel = 'p' + p.id; p.g.classList.add('on');
+  flyTo(fitBox([p.x - 400, p.y - 300, p.x + 400, p.y + 300], .1)); pulseAt(p.x, p.y, 220);
+  markRow('p:' + p.id);
+  $('card').innerHTML = `<button class="x" aria-label="關閉" onclick="clearSel()">×</button>
+    <h2>${p.id}. ${esc(p.name)}${p.status === 'wait' ? '<span class="tag">待核</span>' : ''}</h2><p>${esc(p.text)}</p>`;
+  $('card').hidden = false;
+}
+
+/* =========================================================
+   5. 左側列表
+   ========================================================= */
+let tab = 'branch', sortBy = 'order';
+$('nB').textContent = MAIN.length + 2; $('nP').textContent = POI.length;
+function renderList() {
+  $('sortbar').style.display = tab === 'branch' ? '' : 'none';
+  let html = '';
+  if (tab === 'branch') {
+    let ids = [...MAIN];
+    if (sortBy === 'ratio') ids.sort((a, b) => ratio(b) - ratio(a) || BRANCH[b].removed - BRANCH[a].removed);
+    if (sortBy === 'orig') ids.sort((a, b) => BRANCH[b].orig - BRANCH[a].orig);
+    ids = ids.concat(['GF', 'DX']);
+    html = ids.map(id => {
+      const b = BRANCH[id], r = ratio(id);
+      return `<button class="row" data-key="b:${id}" onclick="selectBranch('${id}')">
+        <span class="badge" style="background:${binColor(r)}">${id.replace('L', '')}</span>
+        <span><span class="nm">${esc(b.name)}</span>
+          <div class="sub">${b.other ? '其他圳路・不在統計內' : `原有 ${b.orig}　現存 ${b.orig - b.removed}　廢除 ${b.removed}`}</div>
+          ${b.other ? '' : `<div class="mini"><i style="width:${r * 100}%;background:${binColor(r)}"></i></div>`}</span>
+        <span class="pct">${pct(r)}<small>廢除</small></span></button>`;
+    }).join('');
+  } else {
+    html = POI.map(p => `<button class="row" data-key="p:${p.id}" onclick="selectPoi(POI[${p.id - 1}])">
+      <span class="badge" style="background:var(--hi)">${p.id}</span>
+      <span><span class="nm">${esc(p.name)}</span><div class="sub">${esc(p.text.slice(0, 26))}…</div></span><span></span></button>`).join('');
+  }
+  $('list').innerHTML = html;
+  if (sel) markRow(sel.startsWith('p') ? 'p:' + sel.slice(1) : 'b:' + sel);
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); renderList(); });
+document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { sortBy = b.dataset.sort; document.querySelectorAll('[data-sort]').forEach(x => x.classList.toggle('on', x === b)); renderList(); });
+
+/* =========================================================
+   6. 圖層、上色方式、提示框
+   ========================================================= */
+document.querySelectorAll('[data-layer]').forEach(cb => cb.addEventListener('change', () => {
+  const k = cb.dataset.layer;
+  if (k === 'ponds') stage.classList.toggle('show-ponds', cb.checked); else stage.classList.toggle('hide-' + k, !cb.checked);
+}));
+document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { colorMode = b.dataset.color; document.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('on', x === b)); paint(); });
+function showTip(e, text) { const t = $('tip'), r = stage.getBoundingClientRect(); t.textContent = text; t.hidden = false; t.style.left = (e.clientX - r.left + 14) + 'px'; t.style.top = (e.clientY - r.top + 14) + 'px'; }
+function hideTip() { $('tip').hidden = true; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') clearSel(); });
+
+/* 開始 */
+paint(); renderList();
+function fitFirst() { if (scaleK() === null) return; if (!fitFirst.done) { vb = fitBox(FIT_ALL, .02); fitFirst.done = true; } apply(); }
+requestAnimationFrame(fitFirst);
+if ('ResizeObserver' in window) new ResizeObserver(fitFirst).observe(stage);
+</script>
+</body>
+</html>
