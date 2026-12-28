@@ -31,3 +31,6 @@ $RECYCLE.BIN/
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# 本地說明檔（不上傳到 GitHub）
+README.md
