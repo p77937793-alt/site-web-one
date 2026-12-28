@@ -92,7 +92,8 @@
 | `remote` | `"origin"` | Git 遠端名稱 |
 | `branch` | `"main"` | 監控並同步的目標分支（切到別的分支時會自動暫停） |
 | `pollIntervalSeconds` | `2` | 每隔幾秒檢查一次檔案是否有變動 |
-| `debounceSeconds` | `5` | 停止存檔幾秒後才自動 commit & push（避免連存觸發多次） |
+| `debounceSeconds` | `5` | 停止存檔幾秒後才觸發發布流程（避免連存觸發多次） |
+| `confirmBeforePublish` | `true` | `true` = 跳出 Windows 打勾視窗確認並挑選要發布的檔案；`false` = 全自動同步 |
 | `autoPullRebase` | `true` | 推送前自動檢查遠端是否有新變更，有則先 `pull --rebase` |
 | `retryPushIntervalSeconds` | `30` | 若斷網導致推送失敗，每隔幾秒自動補推 |
 | `maxFileSizeMB` | `95` | 單一檔案大小上限（MB）；超過時自動取消提交（GitHub 上限為 100 MB） |
