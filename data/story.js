@@ -84,7 +84,7 @@ window.STORY = {
       "bgPos": "center 35%",
       "shade": 0.45,
       "color": "#2b7bb9",
-      "credit": "照片：出處待補（拍攝年代待核）"
+      "credit": "照片：石建會委員、執行長徐鼐及總工程師顧文魁進行導水隧道通水前履勘"
     },
     {
       "id": "p8",
@@ -121,4 +121,4 @@ window.STORY = {
 };
 
 // 後台發佈時間（由後台自動寫入，請勿手動修改）
-(window.CMS_REV = window.CMS_REV || {}).story = "2026-12-31T07:05:12.970Z";
+(window.CMS_REV = window.CMS_REV || {}).story = "2027-01-01T07:00:38.832Z";
