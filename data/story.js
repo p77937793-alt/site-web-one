@@ -26,7 +26,7 @@ window.STORY = {
       "bg": "images/ex-hero.jpg",
       "shade": 0.45,
       "color": "#2b7bb9",
-      "credit": "底圖：〈桃園農田水利會灌溉區域圖〉（出處待補）"
+      "credit": "底圖：〈桃園農田水利會灌溉區域圖〉透過灌區圖可瞭解穏定的水資源+健全水利會組識+完善供灌系統對早期農業社會的重要性。"
     },
     {
       "id": "p2",
@@ -34,8 +34,7 @@ window.STORY = {
       "text": "大漢溪的河床深陷在台地崖壁下方，水上不來。先民利用不透水的紅土挖埤塘，蓄存雨水灌溉。",
       "bg": "images/story/p2-drought.jpg",
       "shade": 0.5,
-      "color": "#a5643a",
-      "credit": "照片：出處待補"
+      "color": "#a5643a"
     },
     {
       "id": "p3",
@@ -44,7 +43,7 @@ window.STORY = {
       "bg": "images/story/p3-farmers.jpg",
       "shade": 0.55,
       "color": "#8a5a2b",
-      "credit": "照片：出處待補（今日照片，非早期景象）"
+      "credit": "照片：示意圖（今日照片，非早期景象）"
     },
     {
       "id": "p4",
@@ -54,7 +53,7 @@ window.STORY = {
       "bg": "images/story/p4-shimen.jpg",
       "shade": 0.45,
       "color": "#2b6cb0",
-      "credit": "照片：出處待補"
+      "credit": "照片：〈桃園大圳石門峽舊取水口〉 隨著後來興建石門水庫，原本的取水口設施遭到拆除或淹沒於庫區之中"
     },
     {
       "id": "p5",
@@ -64,7 +63,7 @@ window.STORY = {
       "bg": "images/story/p5-tunnel.jpg",
       "shade": 0.5,
       "color": "#374151",
-      "credit": "照片：出處待補（拍攝年代待核）"
+      "credit": "照片：1960年11月29日 石門水庫建設委員會為使新聞界瞭解大壩壩型改變及開工後各項工程進展情形，邀記者前往參觀"
     },
     {
       "id": "p6",
@@ -94,7 +93,7 @@ window.STORY = {
       "bg": "images/story/p8-reservoirs.jpg",
       "shade": 0.5,
       "color": "#1f7a8c",
-      "credit": "照片：出處待補（今日空拍）"
+      "credit": "照片：舊名「死牛陂」，約在清領時期形成。因第16號池鄰近桃園中正藝文特區，被規劃為「第二代示範陂塘」，是以生態工程為導向，不使用水泥，以自然建材為主。"
     },
     {
       "id": "p9",
@@ -105,7 +104,7 @@ window.STORY = {
       "bgPos": "center 60%",
       "shade": 0.55,
       "color": "#5d8f2f",
-      "credit": "照片：出處待補"
+      "credit": "照片：示意圖"
     },
     {
       "id": "p10",
@@ -115,10 +114,10 @@ window.STORY = {
       "bgMobile": "images/story/p10-yangming-m.jpg",
       "shade": 0.6,
       "color": "#6b46c1",
-      "credit": "昔：1928 年辨天池（秋惠文庫）／今：陽明運動公園（出處待補）。上網前需確認兩張照片的授權"
+      "credit": "昔：1928 年辨天池（秋惠文庫）／今：陽明運動公園。"
     }
   ]
 };
 
 // 後台發佈時間（由後台自動寫入，請勿手動修改）
-(window.CMS_REV = window.CMS_REV || {}).story = "2027-01-01T07:00:38.832Z";
+(window.CMS_REV = window.CMS_REV || {}).story = "2027-01-01T07:19:42.507Z";
